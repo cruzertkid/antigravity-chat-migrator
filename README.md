@@ -43,6 +43,10 @@ Run `build.ps1` in PowerShell, or compile directly with the built-in .NET Framew
 & "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize+ /out:"AntigravityChatMigrator.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:Microsoft.VisualBasic.dll "Program.cs"
 ```
 
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md) or [GitHub Releases](https://github.com/cruzertkid/antigravity-chat-migrator/releases) for version history.
+
 ## Support
 
 If you find this tool helpful, you can support its development via [Saweria](https://saweria.co/ekahary).
