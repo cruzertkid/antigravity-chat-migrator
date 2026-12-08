@@ -11,7 +11,7 @@ A lightweight, single-file portable Windows utility to **export, import, and map
 
 ## Features
 
-- **Selective Export to `.zip` (v2):** Filter by **Origin Device** or search by **Title / UUID**, sort columns, and pack `conversations/*.db` (including active `.db-wal`/`.db-shm`), `brain/<uuid>/`, `annotations/*.pbtxt`, and `chapter_titles/*.pb`.
+- **Selective Export to `.zip` (v2):** Filter by **Source (`IDE` / `Agentic App`)**, **Origin Device**, or search by **Title / UUID**, sort columns, and pack `conversations/*.db` (including active `.db-wal`/`.db-shm`), `brain/<uuid>/`, `annotations/*.pbtxt`, and `chapter_titles/*.pb`.
 - **Safe Merge Import:**
   - Never overwrites unrelated conversations.
   - Uses **SHA-256** (`manifest.txt` & `migrator_sync.txt`) to detect `New`, `Updated`, `Skipped`, and `Conflict` files.

@@ -53,13 +53,15 @@ namespace AntigravityChatMigrator
         private Button btnBrowseNewPath;
         private Button btnCreateMapping;
         private ComboBox cmbDeviceFilter;
+        private ComboBox cmbSourceFilter;
         private TextBox txtSearch;
         private Label lblStatus;
         private ProgressBar progressBar;
 
         private Dictionary<string, string> deviceOrigins = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private Dictionary<string, string> syncHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        private int sortColumn = 2; // Default sort: Last Modified
+        private Dictionary<string, string> sourceCache = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        private int sortColumn = 3; // Default sort: Last Modified
         private SortOrder sortOrder = SortOrder.Descending;
 
         public MainForm()
@@ -90,14 +92,20 @@ namespace AntigravityChatMigrator
             var tabExport = new TabPage("Export Chats") { Padding = new Padding(10) };
             var filterPanel = new Panel { Dock = DockStyle.Top, Height = 36 };
             var lblFilter = new Label { Text = "Device:", AutoSize = true, Left = 0, Top = 7 };
-            cmbDeviceFilter = new ComboBox { Left = 52, Top = 3, Width = 180, DropDownStyle = ComboBoxStyle.DropDownList };
+            cmbDeviceFilter = new ComboBox { Left = 50, Top = 3, Width = 150, DropDownStyle = ComboBoxStyle.DropDownList };
             cmbDeviceFilter.SelectedIndexChanged += (s, e) => PopulateListView();
 
-            var lblSearch = new Label { Text = "Search:", AutoSize = true, Left = 248, Top = 7 };
-            txtSearch = new TextBox { Left = 302, Top = 4, Width = 260 };
+            var lblSource = new Label { Text = "Source:", AutoSize = true, Left = 210, Top = 7 };
+            cmbSourceFilter = new ComboBox { Left = 262, Top = 3, Width = 125, DropDownStyle = ComboBoxStyle.DropDownList };
+            cmbSourceFilter.Items.AddRange(new object[] { "All Sources", "IDE", "Agentic App" });
+            cmbSourceFilter.SelectedIndex = 0;
+            cmbSourceFilter.SelectedIndexChanged += (s, e) => PopulateListView();
+
+            var lblSearch = new Label { Text = "Search:", AutoSize = true, Left = 400, Top = 7 };
+            txtSearch = new TextBox { Left = 454, Top = 4, Width = 240 };
             txtSearch.TextChanged += (s, e) => PopulateListView();
 
-            filterPanel.Controls.AddRange(new Control[] { lblFilter, cmbDeviceFilter, lblSearch, txtSearch });
+            filterPanel.Controls.AddRange(new Control[] { lblFilter, cmbDeviceFilter, lblSource, cmbSourceFilter, lblSearch, txtSearch });
 
             lvConversations = new ListView
             {
@@ -107,11 +115,12 @@ namespace AntigravityChatMigrator
                 FullRowSelect = true,
                 GridLines = true
             };
-            lvConversations.Columns.Add("Title", 250);
-            lvConversations.Columns.Add("Origin Device", 120);
+            lvConversations.Columns.Add("Title", 220);
+            lvConversations.Columns.Add("Source", 95);
+            lvConversations.Columns.Add("Origin Device", 115);
             lvConversations.Columns.Add("Last Modified", 130);
             lvConversations.Columns.Add("Size (MB)", 75, HorizontalAlignment.Right);
-            lvConversations.Columns.Add("Conversation UUID", 220);
+            lvConversations.Columns.Add("Conversation UUID", 210);
             lvConversations.ColumnClick += LvConversations_ColumnClick;
 
             var exportBottom = new Panel { Dock = DockStyle.Bottom, Height = 44, Padding = new Padding(0, 8, 0, 0) };
@@ -355,6 +364,7 @@ namespace AntigravityChatMigrator
         {
             LoadOrigins();
             LoadSyncHashes();
+            sourceCache.Clear();
 
             var devices = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             devices.Add("All Devices");
@@ -387,6 +397,7 @@ namespace AntigravityChatMigrator
             }
 
             string filter = cmbDeviceFilter.SelectedItem as string ?? "All Devices";
+            string sourceFilter = cmbSourceFilter != null ? (cmbSourceFilter.SelectedItem as string ?? "All Sources") : "All Sources";
             string search = (txtSearch != null ? txtSearch.Text : "").Trim();
 
             var files = new DirectoryInfo(convDir)
@@ -403,6 +414,10 @@ namespace AntigravityChatMigrator
                 if (filter != "All Devices" && !string.Equals(origin, filter, StringComparison.OrdinalIgnoreCase))
                     continue;
 
+                string source = GetSourceForUuid(uuid);
+                if (sourceFilter != "All Sources" && !string.Equals(source, sourceFilter, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
                 string title = GetTitleForUuid(uuid);
                 if (!string.IsNullOrEmpty(search))
                 {
@@ -413,6 +428,7 @@ namespace AntigravityChatMigrator
 
                 double sizeMb = Math.Round(file.Length / (1024.0 * 1024.0), 2);
                 var item = new ListViewItem(title);
+                item.SubItems.Add(source);
                 item.SubItems.Add(origin);
                 item.SubItems.Add(file.LastWriteTime.ToString("yyyy-MM-dd HH:mm"));
                 item.SubItems.Add(sizeMb.ToString("0.00"));
@@ -441,6 +457,39 @@ namespace AntigravityChatMigrator
             }
             catch { }
             return "(No Title)";
+        }
+
+        private string GetSourceForUuid(string uuid)
+        {
+            string cached;
+            if (sourceCache.TryGetValue(uuid, out cached))
+                return cached;
+
+            string source = "Agentic App";
+            try
+            {
+                string transcriptPath = Path.Combine(txtBasePath.Text, "brain", uuid, ".system_generated", "logs", "transcript.jsonl");
+                if (File.Exists(transcriptPath))
+                {
+                    using (var reader = new StreamReader(transcriptPath))
+                    {
+                        for (int i = 0; i < 50; i++)
+                        {
+                            string line = reader.ReadLine();
+                            if (line == null) break;
+                            if (line.IndexOf("Active Document:", StringComparison.Ordinal) >= 0)
+                            {
+                                source = "IDE";
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            sourceCache[uuid] = source;
+            return source;
         }
 
         private void SetAllChecked(bool check)
@@ -1394,7 +1443,7 @@ namespace AntigravityChatMigrator
 
             int result;
             double dx, dy;
-            if (col == 3 && double.TryParse(sx, out dx) && double.TryParse(sy, out dy))
+            if (col == 4 && double.TryParse(sx, out dx) && double.TryParse(sy, out dy))
                 result = dx.CompareTo(dy);
             else
                 result = string.Compare(sx, sy, StringComparison.OrdinalIgnoreCase);
