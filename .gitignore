@@ -1,0 +1,10 @@
+# Compiled binaries (distribute via GitHub Releases)
+*.exe
+*.pdb
+
+# Exported chat archives & local test data
+*.zip
+test-antigravity/
+migrator_backups/
+migrator_origins.txt
+migrator_sync.txt
