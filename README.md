@@ -4,10 +4,10 @@
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6.svg)](#requirements)
 [![Donate via Saweria](https://img.shields.io/badge/Donate-Saweria-faae2b.svg)](https://saweria.co/ekahary)
 
-A lightweight, single-file portable Windows utility to **export, import, and map** [Antigravity](https://antigravity.google/) **(agentic app)** conversation history between devices—without overwriting existing chats.
+A lightweight, single-file portable Windows utility to **export, import, and map** [Antigravity](https://antigravity.google/) conversation history between devices—without overwriting existing chats.
 
 > [!NOTE]
-> Currently, this tool only supports migrating chats from the **Antigravity agentic app** (stored under `%USERPROFILE%\.gemini\antigravity\`). Migration for **Antigravity IDE** chats is not supported yet.
+> Supports both **Antigravity Agentic App** and **Antigravity IDE** (stored under `%USERPROFILE%\.gemini\antigravity\`).
 
 ## Features
 
